@@ -339,14 +339,33 @@ func (a *Adapter) applyPoolSeeds(pools map[string]bindings.AMMPoolState, positio
 // the close tombstones), and a removed reward checkpoint zeroes only the
 // pending claim. Before this refinement any removed entry deleted the pool
 // and every position in it.
+//
+// Archival is not a removal. A network eviction or a TTL lapse of persistent
+// state (anything but an explicit on-chain delete) carries no value and
+// changes no state: the holder still owns the entry and a later restore
+// brings it back unchanged. It is a no-op here for every key — in
+// particular a pool-global entry (RewardInvDataV2, TickChunk, ...) evicted
+// beside a live instance must never tear the pool down, or the ledger's
+// trades and snapshot vanish with it. Only an explicit on-chain removal
+// changes state, and only an instance removal deletes the pool. This is the
+// D-23 archival rule the relay's AMM signal pass already applies.
 func (a *Adapter) applyEntryRemoval(c bindings.ContractDataChange, pools map[string]bindings.AMMPoolState, positions map[string]bindings.AMMPositionState) {
+	if !isExplicitOnChainRemoval(c.ChangeType) {
+		return
+	}
 	poolID := c.ContractID
 	if mapped, isShare := a.shareTokens[c.ContractID]; isShare {
 		poolID = mapped
 	}
-	if key, ok := decodeVal(c.KeyXDR); ok {
+	key, ok := decodeVal(c.KeyXDR)
+	if !ok {
+		// An undecodable key names nothing we hold; removing state on a
+		// guess would be a fabricated close.
+		return
+	}
+	if key.Type != xdr.ScValTypeScvLedgerKeyContractInstance {
 		switch strings.ToLower(symbolOrFirst(key)) {
-		case "balance", "position", "positions":
+		case "balance", "position", "positionv2", "positions":
 			probe := bindings.AMMPositionState{PoolContractID: poolID, Address: addrInKey(key)}
 			if probe.Address == "" {
 				return
@@ -377,11 +396,13 @@ func (a *Adapter) applyEntryRemoval(c bindings.ContractDataChange, pools map[str
 				positions[k] = current
 			}
 			return
-		case "workingbalance", "user":
-			return
 		}
+		// Any other keyed entry (working balance, user, pool-global reward
+		// or tick bookkeeping) removed on-chain leaves the pool and every
+		// holding in it standing; the instance carries the pool.
+		return
 	}
-	// Instance-level (or undecodable-key) removal: the pool itself is gone.
+	// Instance removal: the pool itself is gone.
 	delete(pools, c.ContractID)
 	for k, p := range positions {
 		if p.PoolContractID == c.ContractID {
@@ -690,4 +711,14 @@ func upsertAsset(xs *[]bindings.AMMAssetMetadata, m bindings.AMMAssetMetadata) {
 		}
 	}
 	*xs = append(*xs, m)
+}
+
+// isExplicitOnChainRemoval reports whether a change is the contract itself
+// clearing the entry (CAP-23 LEDGER_ENTRY_REMOVED, or a fixture's short
+// "Removed") rather than archival: a network eviction ("evicted") or a TTL
+// lapse, which leaves ChangeType at the entry's last live change and is
+// forced not-live by Live/LiveUntilLedgerSeq. Same predicate as blend's
+// isExplicitOnChainDelete and the relay's isOnChainRemoval.
+func isExplicitOnChainRemoval(changeType string) bool {
+	return strings.HasSuffix(changeType, "Removed")
 }
