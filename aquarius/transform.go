@@ -106,8 +106,19 @@ func appendRangeComponents(out *bindings.TransformOutput, group string, p bindin
 			p.Principal0Raw, p.Principal1Raw = x, y
 		}
 	}
-	for i, x := range []string{p.Principal0Raw, p.Principal1Raw} {
-		if x != "" && x != "0" {
+	principals := []string{p.Principal0Raw, p.Principal1Raw}
+	// A live range (liquidity > 0) whose principal truthfully rounds to zero
+	// on BOTH legs (dust liquidity) is an observed zero, not absent: it still
+	// holds liquidity, and its share transitions are real. Emit both legs at
+	// amount 0 so the open and every liquidity change are recorded; without
+	// this the position only ever surfaced as its close tombstone. A single
+	// zero leg (an out-of-range position) is already completed at 0 by the
+	// host from the non-zero leg. Uncomputable principals ("") stay silent —
+	// absent is not zero.
+	dust := principals[0] == "0" && principals[1] == "0" &&
+		p.LiquidityRaw != "" && p.LiquidityRaw != "0"
+	for i, x := range principals {
+		if x != "" && (x != "0" || dust) {
 			out.AMMComponents = append(out.AMMComponents, component(group, p, pool.Protocol, pool.Tokens[i].AssetID, "range_principal", x, p.LiquidityRaw, &lo, &hi, in, false))
 		}
 	}
