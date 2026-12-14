@@ -659,7 +659,7 @@ func decodeRewardPosition(pool string, key, val xdr.ScVal) (bindings.AMMPosition
 	p := bindings.AMMPositionState{PoolContractID: pool}
 	if vec, ok := key.GetVec(); ok && vec != nil {
 		for _, x := range *vec {
-			if a := addr(x); strings.HasPrefix(a, "G") {
+			if a := addr(x); a != "" {
 				p.Address = a
 			}
 		}
