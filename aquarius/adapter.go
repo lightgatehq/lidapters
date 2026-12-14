@@ -131,6 +131,20 @@ func (a *Adapter) RegisterContracts(ids ...string) {
 		}
 	}
 }
+
+// RegisterShareTokens seeds the LP share-token -> pool map. The decode
+// otherwise learns it only from a pool instance's TokenShare key, which a
+// resumed instance (config-hydrated pools) never re-reads until the pool's
+// instance is written again — leaving in-window Balance writes attributed to
+// the token contract as an unknown pool. Registered tokens are owned.
+func (a *Adapter) RegisterShareTokens(tokenToPool map[string]string) {
+	for token, pool := range tokenToPool {
+		token, pool = strings.TrimSpace(token), strings.TrimSpace(pool)
+		if token != "" && pool != "" {
+			a.shareTokens[token] = pool
+		}
+	}
+}
 func (a *Adapter) RegisterAssetContracts(ids ...string) {
 	for _, id := range ids {
 		if strings.TrimSpace(id) != "" {
