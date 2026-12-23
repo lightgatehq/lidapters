@@ -355,6 +355,20 @@ func (g *Gate) SetResolver(resolve func(contract string) (Role, bool)) {
 	g.resolver = resolve
 }
 
+// Bound returns every contract bound to a role (not those only a resolver
+// answers for), sorted by contract id. A host uses it to verify the build
+// of each watched contract before it folds anything.
+func (g *Gate) Bound() []string {
+	g.mu.RLock()
+	out := make([]string, 0, len(g.roles))
+	for id := range g.roles {
+		out = append(out, id)
+	}
+	g.mu.RUnlock()
+	sort.Strings(out)
+	return out
+}
+
 // RoleOf returns the role a contract is bound to (or resolved to).
 func (g *Gate) RoleOf(contract string) (Role, bool) {
 	g.mu.RLock()

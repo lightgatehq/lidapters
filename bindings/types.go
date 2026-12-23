@@ -117,6 +117,16 @@ type LedgerState struct {
 	// contract with no entry here and no instance write in the same ledger is
 	// a missing build.
 	Builds map[string]ContractBuild `json:",omitempty"`
+	// Excluded names the contracts a host has excluded from this protocol's
+	// fold, keyed by contract id, with the reason: a pool whose build or
+	// whose reserve asset's build the host's version gate refused, where the
+	// refusal is that pool's alone (an unratified pool, or an asset only that
+	// pool lists). The host drops every change to an excluded contract
+	// before the gate and the adapter see it, so the protocol keeps folding
+	// its other contracts. Like Builds it is host-carried: adapters neither
+	// read nor write it, and it rides here so checkpoints, chunk seeds and
+	// hydrated restarts keep the exclusion.
+	Excluded map[string]string `json:",omitempty"`
 }
 
 // ContractBuild is one contract's verified build: the executable (a

@@ -2,6 +2,7 @@ package versions
 
 import (
 	"errors"
+	"sort"
 	"strings"
 	"testing"
 
@@ -254,4 +255,16 @@ func TestResolverCoversSelfRegisteredContracts(t *testing.T) {
 	requireRefusal(t, err, ReasonUnknown, "CPAIR", RolePool, Executable(hashOther), 6)
 	err = checkChanges(g, []bindings.ContractDataChange{instanceChange("CELSE", instanceWasm(t, hashPool), "Created")}, 7)
 	requireRefusal(t, err, ReasonUnbound, "CELSE", "", Executable(hashPool), 7)
+}
+
+// Bound lists the bound contracts in id order, and not a resolver's.
+func TestBoundListsBoundContractsOnly(t *testing.T) {
+	g := testGate(t)
+	g.SetResolver(func(string) (Role, bool) { return RolePool, true })
+	got := g.Bound()
+	want := []string{poolID, routerID, tokenID}
+	sort.Strings(want)
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("Bound() = %v, want %v", got, want)
+	}
 }
