@@ -18,9 +18,13 @@
 //     allowance is a startup error. There is no default-allow and no bypass.
 //   - Gate: a Policy plus the role each watched contract is expected to play.
 //     The host binds every contract it registers with an adapter to a role and
-//     runs CheckChanges on the owned change set of every ledger BEFORE handing
-//     it to the adapter's DecodeState, and CheckState on any state it hydrates
-//     from storage after a restart.
+//     runs CheckLedger on the change set of every ledger BEFORE handing it to
+//     the adapter's DecodeState, threading the verified builds it returns
+//     (bindings.LedgerState.Builds) from one ledger to the next. A write to a
+//     contract whose build was never verified — no instance write in that
+//     ledger, none carried — refuses as a missing build, whatever the
+//     contract's role. Builds restored from storage (a restart, a checkpoint,
+//     a chunk seed) pass CheckBuilds before anything folds on them.
 //   - RefusedError: what the gate returns. It names the protocol, contract,
 //     role, executable and ledger, and why the version was refused.
 //
@@ -114,6 +118,11 @@ type Allowance struct {
 	// Evidence cites the review that approved this build. Required: an
 	// allowance without evidence is not an approval.
 	Evidence string
+	// Contract restricts the allowance to one contract id. Required for a
+	// Stellar Asset allowance: the built-in token code is the same for every
+	// asset, so approving it means approving a named token, one per
+	// allowance. Optional for a WASM hash (empty: any contract in the role).
+	Contract string
 }
 
 func (a Allowance) executable() Executable {
@@ -126,15 +135,16 @@ func (a Allowance) executable() Executable {
 // Policy is the explicit allow-list for one protocol.
 type Policy struct {
 	protocol string
-	byExec   map[Executable]map[Role]Allowance
+	byExec   map[Executable]map[Role][]Allowance
 	byRole   map[Role][]Allowance
 }
 
 // NewPolicy validates and indexes a protocol's allow-list. Any problem is a
 // startup error: an empty list, an unknown role, a hash that is not 32 bytes
 // of lowercase hex, an allowance with both or neither of Hash and
-// StellarAsset, a Stellar Asset allowance without a name, an allowance
-// without evidence, or the same (executable, role) listed twice.
+// StellarAsset, a Stellar Asset allowance without a name or a contract, an
+// allowance without evidence, or the same (executable, role, contract) listed
+// twice.
 func NewPolicy(protocol string, allowances []Allowance) (*Policy, error) {
 	protocol = strings.TrimSpace(protocol)
 	if protocol == "" {
@@ -143,7 +153,7 @@ func NewPolicy(protocol string, allowances []Allowance) (*Policy, error) {
 	if len(allowances) == 0 {
 		return nil, fmt.Errorf("versions: %s: allow-list is empty; every protocol needs explicit approved versions", protocol)
 	}
-	p := &Policy{protocol: protocol, byExec: map[Executable]map[Role]Allowance{}, byRole: map[Role][]Allowance{}}
+	p := &Policy{protocol: protocol, byExec: map[Executable]map[Role][]Allowance{}, byRole: map[Role][]Allowance{}}
 	for i, a := range allowances {
 		where := fmt.Sprintf("versions: %s: allowance %d", protocol, i)
 		if _, ok := knownRoles[a.Role]; !ok {
@@ -159,21 +169,27 @@ func NewPolicy(protocol string, allowances []Allowance) (*Policy, error) {
 			if strings.TrimSpace(a.Name) == "" {
 				return nil, fmt.Errorf("%s (%s): a Stellar Asset Contract allowance must be named", where, a.Role)
 			}
+			if strings.TrimSpace(a.Contract) == "" {
+				return nil, fmt.Errorf("%s (%s): a Stellar Asset Contract allowance must name the token contract it approves", where, a.Role)
+			}
 		default:
 			if !validHash(a.Hash) {
 				return nil, fmt.Errorf("%s (%s): hash %q is not 64 lowercase hex characters", where, a.Role, a.Hash)
 			}
 		}
+		a.Contract = strings.TrimSpace(a.Contract)
 		exec := a.executable()
 		roles := p.byExec[exec]
 		if roles == nil {
-			roles = map[Role]Allowance{}
+			roles = map[Role][]Allowance{}
 			p.byExec[exec] = roles
 		}
-		if _, dup := roles[a.Role]; dup {
-			return nil, fmt.Errorf("%s: %s is listed twice for role %s", where, exec, a.Role)
+		for _, prev := range roles[a.Role] {
+			if prev.Contract == a.Contract {
+				return nil, fmt.Errorf("%s: %s is listed twice for role %s%s", where, exec, a.Role, forContract(a.Contract))
+			}
 		}
-		roles[a.Role] = a
+		roles[a.Role] = append(roles[a.Role], a)
 		p.byRole[a.Role] = append(p.byRole[a.Role], a)
 	}
 	return p, nil
@@ -190,17 +206,31 @@ func validHash(h string) bool {
 // Protocol is the protocol this policy covers.
 func (p *Policy) Protocol() string { return p.protocol }
 
-// Allowed returns the allowance approving exec for role, if any.
-func (p *Policy) Allowed(role Role, exec Executable) (Allowance, bool) {
-	a, ok := p.byExec[exec][role]
-	return a, ok
+func forContract(id string) string {
+	if id == "" {
+		return ""
+	}
+	return " (contract " + id + ")"
 }
 
-// RolesFor lists the roles exec is approved for, sorted.
-func (p *Policy) RolesFor(exec Executable) []Role {
+// Allowed returns the allowance approving exec for role at contract, if any:
+// one scoped to that contract, or one for any contract in the role.
+func (p *Policy) Allowed(role Role, exec Executable, contract string) (Allowance, bool) {
+	for _, a := range p.byExec[exec][role] {
+		if a.Contract == "" || a.Contract == contract {
+			return a, true
+		}
+	}
+	return Allowance{}, false
+}
+
+// RolesFor lists the roles exec is approved for at contract, sorted.
+func (p *Policy) RolesFor(exec Executable, contract string) []Role {
 	out := make([]Role, 0, len(p.byExec[exec]))
 	for r := range p.byExec[exec] {
-		out = append(out, r)
+		if _, ok := p.Allowed(r, exec, contract); ok {
+			out = append(out, r)
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
 	return out
@@ -222,8 +252,10 @@ const (
 	// ReasonWrongRole: the executable is approved, but not for the role this
 	// contract is expected to play.
 	ReasonWrongRole Reason = "wrong_role"
-	// ReasonMissing: the instance (or hydrated state) carries no executable
-	// the gate can read.
+	// ReasonMissing: no verified build for a contract the fold reads — its
+	// storage was written in a ledger with no instance write and no build
+	// was carried for it, or an instance (or restored build) carries no
+	// executable the gate can read.
 	ReasonMissing Reason = "missing_version"
 	// ReasonUnbound: the contract is watched but the host never said which
 	// role it plays, so no version can be approved for it.
@@ -354,87 +386,134 @@ func (g *Gate) Check(contract string, exec Executable, ledger int64) error {
 	if exec == "" {
 		return refuse(ReasonMissing, nil)
 	}
-	if _, ok := g.policy.Allowed(role, exec); ok {
+	if _, ok := g.policy.Allowed(role, exec, contract); ok {
 		return nil
 	}
-	if roles := g.policy.RolesFor(exec); len(roles) > 0 {
+	if roles := g.policy.RolesFor(exec, contract); len(roles) > 0 {
 		return refuse(ReasonWrongRole, roles)
 	}
 	return refuse(ReasonUnknown, nil)
 }
 
-// CheckChanges inspects every contract-instance write in a ledger's change
-// set — the creation of a contract and every later instance change, which is
-// where an upgrade lands — and refuses the first one whose executable is not
-// approved for the contract's role. Removed or archived instances carry no
-// executable and are not version changes, so they pass. Pass the changes the
-// adapter is about to decode (its owned set); the order of the result is the
-// order of the input, so a refusal is deterministic.
-func (g *Gate) CheckChanges(changes []bindings.ContractDataChange, ledger int64) error {
+// Builds is the verified build of each contract, keyed by contract id. A
+// host carries it in bindings.LedgerState.Builds.
+type Builds = map[string]bindings.ContractBuild
+
+// CheckLedger is the gate a host runs on one ledger's change set — every
+// change the adapter is about to decode, plus changes to any other contract
+// the host bound to a role — before the adapter sees it. known is the
+// verified builds carried into the ledger (nil on a first ledger).
+//
+//   - Every contract-instance write (a creation, and every later instance
+//     change, which is where an upgrade lands) must carry an executable
+//     approved for the contract's role; it becomes the contract's verified
+//     build.
+//   - Every other write to a contract — any storage entry, created, updated,
+//     restored or removed — needs a verified build: one from an instance
+//     write in the same ledger, or a carried one, which is checked against
+//     the policy again (an approval withdrawn since it was recorded refuses).
+//     With neither, the write refuses as a missing build, whatever the
+//     contract's role.
+//   - The removal (archival) of an instance carries no executable and no
+//     data; it needs no build.
+//
+// The first refusal is returned, deterministically: instance writes in input
+// order, then other writes in input order. On success it returns the builds
+// to carry into the next ledger: known itself when the ledger verified no new
+// build, else a new map (known is never mutated).
+func (g *Gate) CheckLedger(changes []bindings.ContractDataChange, ledger int64, known Builds) (Builds, error) {
+	var seen Builds
 	for _, c := range changes {
-		if !isInstanceKey(c.KeyXDR) {
+		if !isInstanceKey(c.KeyXDR) || c.ValueXDR == nil || c.ChangeType == "Removed" {
 			continue
 		}
-		if c.ValueXDR == nil || c.ChangeType == "Removed" {
+		exec := ExecutableOf(*c.ValueXDR)
+		if err := g.Check(c.ContractID, exec, ledger); err != nil {
+			return known, err
+		}
+		if seen == nil {
+			seen = Builds{}
+		}
+		seen[c.ContractID] = bindings.ContractBuild{Executable: string(exec), Ledger: ledger}
+	}
+	checked := map[string]struct{}{}
+	for _, c := range changes {
+		if isInstanceKey(c.KeyXDR) {
 			continue
 		}
-		if err := g.Check(c.ContractID, ExecutableOf(*c.ValueXDR), ledger); err != nil {
+		if _, ok := seen[c.ContractID]; ok {
+			continue
+		}
+		if _, ok := checked[c.ContractID]; ok {
+			continue
+		}
+		checked[c.ContractID] = struct{}{}
+		b, ok := known[c.ContractID]
+		if !ok {
+			return known, g.Check(c.ContractID, "", ledger)
+		}
+		if err := g.Check(c.ContractID, Executable(b.Executable), ledger); err != nil {
+			return known, err
+		}
+	}
+	if len(seen) == 0 {
+		return known, nil
+	}
+	out := make(Builds, len(known)+len(seen))
+	for id, b := range known {
+		out[id] = b
+	}
+	for id, b := range seen {
+		out[id] = b
+	}
+	return out, nil
+}
+
+// CheckBuilds verifies builds restored from storage — a hydrated restart, a
+// fold checkpoint, a chunk seed — against the policy and the contracts'
+// roles, in contract order. An empty executable is a missing build. Run it
+// before folding anything on the restored state.
+func (g *Gate) CheckBuilds(known Builds, ledger int64) error {
+	ids := make([]string, 0, len(known))
+	for id := range known {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		exec := Executable(strings.ToLower(strings.TrimSpace(known[id].Executable)))
+		if err := g.Check(id, exec, ledger); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// CheckState verifies the executables recorded in state an adapter hydrated
-// from storage (after a restart, state does not come from instance writes,
-// so the hashes it carries must pass the same gate). It covers every state
-// slice that records a WASM hash: lending pools and AMM pools, for contracts
-// in the pool role (or not bound at all, which refuses). An empty hash on a
-// hydrated pool is a missing version and refuses.
-func (g *Gate) CheckState(state *bindings.LedgerState, ledger int64) error {
-	return g.CheckStateFor(state, ledger, nil)
-}
-
-// CheckStateFor is CheckState restricted to the given contracts (nil means
-// every contract). A host runs it after each fold over the contracts the
-// ledger wrote to, so a contract whose storage changes while its state holds
-// no verified executable — its instance was never seen inside the folded
-// window and nothing was hydrated for it — refuses as a missing version
-// instead of folding writes from code nobody identified.
-func (g *Gate) CheckStateFor(state *bindings.LedgerState, ledger int64, only map[string]struct{}) error {
-	if state == nil {
-		return nil
+// ApplyBuilds stamps each verified WASM build onto the matching pool record
+// of state (Pools and AMMPools), overriding what the record carried. A host
+// calls it on hydrated state, whose pool records may not have kept the hash
+// they were folded under: the verified build is the one an adapter
+// classifies a pool by. Records with no verified build are left as they are.
+func ApplyBuilds(state *bindings.LedgerState) {
+	if state == nil || len(state.Builds) == 0 {
+		return
 	}
-	type item struct{ contract, hash string }
-	var items []item
-	for _, p := range state.Pools {
-		items = append(items, item{p.ContractID, p.WasmHash})
+	hashOf := func(id string) (string, bool) {
+		b, ok := state.Builds[id]
+		if !ok || b.Executable == "" || b.Executable == string(StellarAsset) {
+			return "", false
+		}
+		return b.Executable, true
 	}
-	for _, p := range state.AMMPools {
-		items = append(items, item{p.ContractID, p.WasmHash})
-	}
-	sort.Slice(items, func(i, j int) bool { return items[i].contract < items[j].contract })
-	for _, it := range items {
-		if it.contract == "" {
-			continue
-		}
-		if only != nil {
-			if _, ok := only[it.contract]; !ok {
-				continue
-			}
-		}
-		// These slices describe pools. An entry for a contract bound to
-		// another role is not a pool record (an adapter may keep a
-		// placeholder entry for a backstop or oracle whose storage it
-		// reads); that contract's build is checked on its instance writes.
-		if role, bound := g.RoleOf(it.contract); bound && role != RolePool {
-			continue
-		}
-		if err := g.Check(it.contract, Executable(strings.ToLower(strings.TrimSpace(it.hash))), ledger); err != nil {
-			return err
+	for i := range state.Pools {
+		if h, ok := hashOf(state.Pools[i].ContractID); ok {
+			state.Pools[i].WasmHash = h
 		}
 	}
-	return nil
+	for i := range state.AMMPools {
+		if h, ok := hashOf(state.AMMPools[i].ContractID); ok {
+			state.AMMPools[i].WasmHash = h
+		}
+	}
 }
 
 var instanceKeyXDR = func() string {
