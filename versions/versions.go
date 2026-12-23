@@ -424,7 +424,7 @@ type Builds = map[string]bindings.ContractBuild
 func (g *Gate) CheckLedger(changes []bindings.ContractDataChange, ledger int64, known Builds) (Builds, error) {
 	var seen Builds
 	for _, c := range changes {
-		if !isInstanceKey(c.KeyXDR) || c.ValueXDR == nil || c.ChangeType == "Removed" {
+		if !IsInstanceWrite(c) {
 			continue
 		}
 		exec := ExecutableOf(*c.ValueXDR)
@@ -525,6 +525,17 @@ var instanceKeyXDR = func() string {
 }()
 
 func isInstanceKey(keyXDR string) bool { return keyXDR == instanceKeyXDR }
+
+// IsInstanceKey reports whether a base64 contract-data key is the contract
+// instance key.
+func IsInstanceKey(keyXDR string) bool { return isInstanceKey(keyXDR) }
+
+// IsInstanceWrite reports whether a change writes a contract instance (a
+// creation or an update, not a removal): the changes CheckLedger reads a
+// build from.
+func IsInstanceWrite(c bindings.ContractDataChange) bool {
+	return isInstanceKey(c.KeyXDR) && c.ValueXDR != nil && c.ChangeType != "Removed"
+}
 
 // ExecutableOf reads the executable out of a base64 contract-instance value.
 // It returns "" when the value is not a readable instance.
