@@ -94,10 +94,10 @@ func syntheticEvent(t *testing.T, contractID string, topics []xdr.ScVal, data xd
 
 func eventAdapter(t *testing.T) *Adapter {
 	t.Helper()
-	a, err := NewWithConfig(Config{
+	a, err := NewWithConfig(withFixtureBuild(Config{
 		Factories: map[string]struct{}{factoryID: {}},
 		Routers:   map[string]struct{}{"CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH": {}},
-	})
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}

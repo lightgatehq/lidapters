@@ -89,7 +89,7 @@ func TestClassifyEventNameUnknownFallsBackEmpty(t *testing.T) {
 func TestFillAuctionEventProducesLiquidationActivity(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -141,7 +141,7 @@ func TestFillAuctionEventProducesLiquidationActivity(t *testing.T) {
 func TestEmissionEventsClassifyExactWithContractFallback(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

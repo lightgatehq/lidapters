@@ -1074,43 +1074,24 @@ func (a *Adapter) computeState(input bindings.TransformInput, output *bindings.T
 	return nil
 }
 
+// enrichPoolIdentity reports where a pool's build identity came from. The
+// only accepted source is the pool's own contract instance: a pool whose
+// instance has not been seen carries no hash and is quarantined by
+// resolvePool rather than assumed to run a configured build.
 func (a *Adapter) enrichPoolIdentity(pool contracts.PoolState) (contracts.PoolState, string) {
 	if strings.TrimSpace(pool.WasmHash) != "" {
 		return pool, "contract_instance"
 	}
-	if !poolHasBlendState(pool) || len(a.cfg.V2WasmHashes) != 1 {
-		return pool, ""
-	}
-	for wasmHash := range a.cfg.V2WasmHashes {
-		pool.WasmHash = wasmHash
-		return pool, "configured_single_v2_hash"
-	}
 	return pool, ""
 }
 
-func poolHasBlendState(pool contracts.PoolState) bool {
-	if pool.ContractID == "" || len(pool.Reserves) == 0 {
-		return false
-	}
-	for _, reserve := range pool.Reserves {
-		if reserve.AssetID != "" && reserve.BRateRaw != "" && reserve.DRateRaw != "" {
-			return true
-		}
-	}
-	return false
-}
-
+// resolvePool values a pool only when its instance names an approved build.
+// An unknown or missing hash quarantines the pool; nothing values it.
 func (a *Adapter) resolvePool(pool contracts.PoolState) (normalizedPool, bool) {
 	if pool.WasmHash == "" {
-		if a.cfg.AllowUnknownV2 {
-			return newV2Pool(a.cfg.V2Scalar, pool.BackstopTakeRate), true
-		}
 		return normalizedPool{}, false
 	}
 	if _, ok := a.cfg.V2WasmHashes[pool.WasmHash]; ok {
-		return newV2Pool(a.cfg.V2Scalar, pool.BackstopTakeRate), true
-	}
-	if a.cfg.AllowUnknownV2 {
 		return newV2Pool(a.cfg.V2Scalar, pool.BackstopTakeRate), true
 	}
 	return normalizedPool{}, false

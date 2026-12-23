@@ -15,11 +15,11 @@ import (
 func TestUnknownWasmHashIsQuarantined(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{
+	adapter, err := New(withTestBuild(Config{
 		V2WasmHashes: map[string]struct{}{
 			"known-v2": {},
 		},
-	})
+	}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestEmitTombstonesDeterministicOrder(t *testing.T) {
 func TestUnknownEventShapeIsQuarantined(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -160,7 +160,7 @@ func TestUnknownEventShapeIsQuarantined(t *testing.T) {
 func TestMissingActivityAddressIsQuarantined(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -197,7 +197,7 @@ func TestMissingActivityAddressIsQuarantined(t *testing.T) {
 func TestInvalidActivityAddressIsQuarantined(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -234,7 +234,7 @@ func TestInvalidActivityAddressIsQuarantined(t *testing.T) {
 
 func TestContractActivityAddressIsAccepted(t *testing.T) {
 	t.Parallel()
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -274,7 +274,7 @@ func TestTopicContractActorUsesThirdTopic(t *testing.T) {
 func TestInvalidActivityAssetIsQuarantined(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -312,7 +312,7 @@ func TestInvalidActivityAssetIsQuarantined(t *testing.T) {
 func TestInvalidActivityContractIsQuarantined(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -350,7 +350,7 @@ func TestInvalidActivityContractIsQuarantined(t *testing.T) {
 func TestTopicContractActorNotOverwrittenByDataXDR(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -382,7 +382,7 @@ func TestTopicContractActorNotOverwrittenByDataXDR(t *testing.T) {
 func TestLifecycleStatusEventPreservesContractIdentity(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -431,7 +431,7 @@ func TestLifecycleStatusEventPreservesContractIdentity(t *testing.T) {
 func TestStatusChangeSatisfiesLifecycleSyntheticIdentity(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -492,7 +492,7 @@ func TestStatusChangeSatisfiesLifecycleSyntheticIdentity(t *testing.T) {
 func TestSetReserveKeepsExactTypeAndRawIdentity(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -539,7 +539,7 @@ func TestSetReserveKeepsExactTypeAndRawIdentity(t *testing.T) {
 func TestContractEventDataAddressProducesActivity(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -585,7 +585,7 @@ func TestContractEventDataAddressProducesActivity(t *testing.T) {
 func TestActivityShareTypeDerivedFromActivityType(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -641,7 +641,7 @@ func TestActivityShareTypeDerivedFromActivityType(t *testing.T) {
 
 func TestActivityDecodesUnderlyingAndShareAmounts(t *testing.T) {
 	t.Parallel()
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -667,10 +667,14 @@ func TestActivityDecodesUnderlyingAndShareAmounts(t *testing.T) {
 	}
 }
 
-func TestConfiguredSingleV2HashEnrichesPoolShapedState(t *testing.T) {
+// TestPoolWithoutInstanceHashIsQuarantinedEvenWithOneConfiguredBuild: a pool
+// whose instance was never seen carries no build identity. It used to be
+// assumed to run the single configured build; that was a default-allow. It is
+// now quarantined and never valued, however many builds are configured.
+func TestPoolWithoutInstanceHashIsQuarantinedEvenWithOneConfiguredBuild(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -712,21 +716,18 @@ func TestConfiguredSingleV2HashEnrichesPoolShapedState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("transform: %v", err)
 	}
-	if len(out.Quarantine) != 0 {
-		t.Fatalf("expected no quarantine, got %+v", out.Quarantine)
+	if len(out.Quarantine) != 1 || out.Quarantine[0].Reason != "unknown_wasm_hash" || out.Quarantine[0].ContractID != "CPOOL" {
+		t.Fatalf("expected the hashless pool quarantined, got %+v", out.Quarantine)
 	}
-	if len(out.Contracts) != 1 || out.Contracts[0].WasmHash != "known-v2" {
-		t.Fatalf("expected enriched contract wasm hash, got %+v", out.Contracts)
-	}
-	if len(out.Reserves) != 1 || len(out.Positions) != 1 {
-		t.Fatalf("expected normalized reserve and position, got reserves=%d positions=%d", len(out.Reserves), len(out.Positions))
+	if len(out.Contracts) != 0 || len(out.Reserves) != 0 || len(out.Positions) != 0 {
+		t.Fatalf("a pool with no build identity was valued: contracts=%d reserves=%d positions=%d", len(out.Contracts), len(out.Reserves), len(out.Positions))
 	}
 }
 
 func TestDeterministicOutputForSameInput(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -772,11 +773,11 @@ func TestDeterministicOutputForSameInput(t *testing.T) {
 func TestStateMetadataUsesCanonicalOracleKey(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{
+	adapter, err := New(withTestBuild(Config{
 		V2WasmHashes: map[string]struct{}{
 			"known-v2": {},
 		},
-	})
+	}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -856,11 +857,11 @@ func TestStateMetadataUsesCanonicalOracleKey(t *testing.T) {
 func TestReserveMetadataSurfacesEnabledAndReactivity(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{
+	adapter, err := New(withTestBuild(Config{
 		V2WasmHashes: map[string]struct{}{
 			"known-v2": {},
 		},
-	})
+	}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -915,11 +916,11 @@ func TestReserveMetadataSurfacesEnabledAndReactivity(t *testing.T) {
 func TestReservePriceSourceClaimsPoolOracleOnlyWhenPriced(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{
+	adapter, err := New(withTestBuild(Config{
 		V2WasmHashes: map[string]struct{}{
 			"known-v2": {},
 		},
-	})
+	}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -991,11 +992,11 @@ func TestReservePriceSourceClaimsPoolOracleOnlyWhenPriced(t *testing.T) {
 func TestBackstopMetadataCarriesQueueShape(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{
+	adapter, err := New(withTestBuild(Config{
 		V2WasmHashes: map[string]struct{}{
 			"known-v2": {},
 		},
-	})
+	}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

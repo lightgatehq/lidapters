@@ -114,10 +114,10 @@ func (a *Adapter) DecodeState(prior *bindings.LedgerState, changes []bindings.Co
 			if hash, ok := instance.Executable.GetWasmHash(); ok {
 				p.WasmHash = xdr.Hash(hash).HexString()
 			}
-			if len(a.cfg.PairWasmHashes) > 0 && p.WasmHash != "" {
-				if _, known := a.cfg.PairWasmHashes[strings.ToLower(p.WasmHash)]; !known {
-					continue
-				}
+			// An instance naming no approved build (unknown, or no WASM
+			// executable at all) is not decoded.
+			if _, known := a.cfg.PairWasmHashes[strings.ToLower(p.WasmHash)]; !known {
+				continue
 			}
 			if instance.Storage != nil {
 				for _, entry := range *instance.Storage {

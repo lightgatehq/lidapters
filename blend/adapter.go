@@ -148,7 +148,6 @@ func New(cfg Config) (*Adapter, error) {
 	if cfg.V2Scalar != "" {
 		merged.V2Scalar = cfg.V2Scalar
 	}
-	merged.AllowUnknownV2 = cfg.AllowUnknownV2
 	merged.StateMode = cfg.StateMode
 	merged.V2WasmHashes = map[string]struct{}{}
 	for hash := range cfg.V2WasmHashes {
@@ -163,6 +162,9 @@ func New(cfg Config) (*Adapter, error) {
 	}
 	if merged.V2Scalar == "" {
 		return nil, fmt.Errorf("v2 scalar is required")
+	}
+	if len(merged.V2WasmHashes) == 0 {
+		return nil, fmt.Errorf("blend: V2WasmHashes is empty; list the approved pool builds explicitly")
 	}
 	a := &Adapter{cfg: merged, contracts: map[string]struct{}{}}
 	switch cfg.StateMode {

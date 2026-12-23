@@ -8,7 +8,7 @@ import (
 )
 
 func TestTransformClassicComponentsDeterministic(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestTransformClassicComponentsDeterministic(t *testing.T) {
 }
 
 func TestTransformClosedClassicPositionEmitsTombstones(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestTransformClosedClassicPositionEmitsTombstones(t *testing.T) {
 }
 
 func TestUnknownWasmFailsClosed(t *testing.T) {
-	a, err := NewWithConfig(Config{PoolWasmHashes: map[string]string{"known": "stable"}})
+	a, err := NewWithConfig(withTestBuild(Config{PoolWasmHashes: map[string]string{"known": "stable"}}))
 	if err != nil {
 		t.Fatal(err)
 	}

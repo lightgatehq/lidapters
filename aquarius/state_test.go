@@ -21,7 +21,7 @@ func testSeedConfig() Config {
 }
 
 func TestPoolSeedInsertsAbsentState(t *testing.T) {
-	a, err := NewWithConfig(testSeedConfig())
+	a, err := NewWithConfig(withTestBuild(testSeedConfig()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestPoolSeedInsertsAbsentState(t *testing.T) {
 }
 
 func TestPoolSeedNeverOverridesObservedState(t *testing.T) {
-	a, err := NewWithConfig(testSeedConfig())
+	a, err := NewWithConfig(withTestBuild(testSeedConfig()))
 	if err != nil {
 		t.Fatal(err)
 	}

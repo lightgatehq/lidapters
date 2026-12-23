@@ -13,7 +13,7 @@ import (
 // once a pool's oracle is registered.
 func newOracleCarryAdapter(t *testing.T, l oracleLayout) *Adapter {
 	t.Helper()
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

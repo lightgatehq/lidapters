@@ -131,7 +131,7 @@ func benchResDataChange(b *testing.B, poolID string, assetSeed byte) bindings.Co
 // the timed loop; it is not what either benchmark below measures.
 func benchFoldedState(b *testing.B, mode StateMode, poolID string, assetSeed byte, totalUsers int) (*Adapter, *bindings.LedgerState) {
 	b.Helper()
-	adapter, err := New(Config{AllowUnknownV2: true, StateMode: mode})
+	adapter, err := New(withFixtureBuild(Config{StateMode: mode}))
 	if err != nil {
 		b.Fatalf("new adapter: %v", err)
 	}

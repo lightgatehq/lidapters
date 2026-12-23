@@ -80,7 +80,7 @@ func entryWrite(t *testing.T, contractID string, key, val xdr.ScVal) bindings.Co
 // would collide distinct ranges of one owner — and the refusal surfaces as a
 // decode diagnostic.
 func TestConcentratedPositionWithoutTickBoundsRefusesLoudly(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func instanceWrite(t *testing.T, contractID string, storage xdr.ScMap) bindings.
 // carrying either endpoint (or a stale settled value) would state an
 // amplification the chain never settled on.
 func TestMidRampAmplificationIsAbsent(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestMidRampAmplificationIsAbsent(t *testing.T) {
 // while an observed "0" emits close tombstones only for a position that
 // actually held shares.
 func TestSharesAbsentIsNotZero(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestSharesAbsentIsNotZero(t *testing.T) {
 // concentrated positions: absent liquidity stays silent even for a position
 // that once held some; only an observed zero write tombstones.
 func TestRangeLiquidityAbsentIsNotZero(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}

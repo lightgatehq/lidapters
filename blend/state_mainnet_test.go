@@ -155,7 +155,7 @@ func loadMainnetLiveSnapshot(t *testing.T) (uint32, []mainnetLiveEntry) {
 
 func newMainnetAdapter(t *testing.T) *Adapter {
 	t.Helper()
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

@@ -162,7 +162,7 @@ func TestEmitGuard_ConfigOnlySeedWritesNoValuedRows(t *testing.T) {
 		t.Fatalf("decode floor: %v", err)
 	}
 	// Sanity: the full floor state DOES value the cross-asset wallet.
-	floorOut, err := adapter.Transform(bindings.TransformInput{LedgerSeq: layout.LedgerSeq, State: next})
+	floorOut, err := adapter.Transform(bindings.TransformInput{LedgerSeq: layout.LedgerSeq, State: stampFixtureBuild(next)})
 	if err != nil {
 		t.Fatalf("transform floor: %v", err)
 	}
@@ -174,7 +174,7 @@ func TestEmitGuard_ConfigOnlySeedWritesNoValuedRows(t *testing.T) {
 	if err != nil {
 		t.Fatalf("hydrate: %v", err)
 	}
-	seedOut, err := adapter.Transform(bindings.TransformInput{LedgerSeq: layout.LedgerSeq + 1, State: seed})
+	seedOut, err := adapter.Transform(bindings.TransformInput{LedgerSeq: layout.LedgerSeq + 1, State: stampFixtureBuild(seed)})
 	if err != nil {
 		t.Fatalf("transform seed: %v", err)
 	}
@@ -204,7 +204,7 @@ func TestEmitGuard_SuppressesDataIncompleteSummary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decode full: %v", err)
 	}
-	fullOut, err := adapter.Transform(bindings.TransformInput{LedgerSeq: layout.LedgerSeq, State: fullState})
+	fullOut, err := adapter.Transform(bindings.TransformInput{LedgerSeq: layout.LedgerSeq, State: stampFixtureBuild(fullState)})
 	if err != nil {
 		t.Fatalf("transform full: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestEmitGuard_SuppressesDataIncompleteSummary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decode partial: %v", err)
 	}
-	partialOut, err := adapter.Transform(bindings.TransformInput{LedgerSeq: layout.LedgerSeq, State: partialState})
+	partialOut, err := adapter.Transform(bindings.TransformInput{LedgerSeq: layout.LedgerSeq, State: stampFixtureBuild(partialState)})
 	if err != nil {
 		t.Fatalf("transform partial: %v", err)
 	}

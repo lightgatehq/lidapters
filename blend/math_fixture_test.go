@@ -29,11 +29,11 @@ type mathFixture struct {
 func TestV2MathFixtures(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{
+	adapter, err := New(withTestBuild(Config{
 		V2WasmHashes: map[string]struct{}{
 			"wasm-v2-main": {},
 		},
-	})
+	}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

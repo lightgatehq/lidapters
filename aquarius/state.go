@@ -232,12 +232,11 @@ func (a *Adapter) DecodeState(prior *bindings.LedgerState, changes []bindings.Co
 		}
 		if p.WasmHash != "" {
 			typ, known := a.cfg.PoolWasmHashes[strings.ToLower(p.WasmHash)]
-			if known {
-				if p.PoolType == "" {
-					p.PoolType = typ
-				}
-			} else if !a.cfg.AllowUnknownWasm {
+			if !known {
 				continue
+			}
+			if p.PoolType == "" {
+				p.PoolType = typ
 			}
 		}
 		if p.PoolType == "" && len(p.Tokens) == 2 && p.Tokens[0].ReserveRaw != "" && p.Tokens[1].ReserveRaw != "" {

@@ -41,11 +41,11 @@ func TestRecordedV2ParitySnapshot(t *testing.T) {
 	t.Parallel()
 
 	snap := loadParitySnapshot(t, "testdata/v2_parity_snapshot.json")
-	adapter, err := New(Config{
+	adapter, err := New(withTestBuild(Config{
 		V2WasmHashes: map[string]struct{}{
 			snap.WasmHash: {},
 		},
-	})
+	}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

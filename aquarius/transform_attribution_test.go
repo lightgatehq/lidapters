@@ -66,7 +66,7 @@ func singleActivity(t *testing.T, in bindings.TransformInput, a *Adapter) bindin
 // a router-initiated trade attributes to the router contract, never to a
 // wallet scavenged from elsewhere in the transaction.
 func TestPoolTradeAttribution(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestPoolTradeAttribution(t *testing.T) {
 // land under the emitting contract with no asset and no amount — the data
 // payload's scalars are reserve/state values, not a token amount.
 func TestPoolLifecycleEventsAttributeToTheContract(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestPoolLifecycleEventsAttributeToTheContract(t *testing.T) {
 // data[1] and the amount data[3] — data[0] is the POOL address and must
 // never leak into asset_id.
 func TestRouterSwapAttribution(t *testing.T) {
-	a, err := NewWithConfig(Config{Routers: map[string]struct{}{"router": {}}})
+	a, err := NewWithConfig(withTestBuild(Config{Routers: map[string]struct{}{"router": {}}}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestRouterSwapAttribution(t *testing.T) {
 // TestRouterClaimAttribution: topics [claim, tokens-vec, user]; data
 // [pool, reward_token, amount].
 func TestRouterClaimAttribution(t *testing.T) {
-	a, err := NewWithConfig(Config{Routers: map[string]struct{}{"router": {}}})
+	a, err := NewWithConfig(withTestBuild(Config{Routers: map[string]struct{}{"router": {}}}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +158,7 @@ func TestRouterClaimAttribution(t *testing.T) {
 // TestPoolClaimRewardAttribution: topics [claim_reward, reward_token, owner];
 // data [amount].
 func TestPoolClaimRewardAttribution(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func TestPoolClaimRewardAttribution(t *testing.T) {
 // owner in topic 1; their data legs (tick bounds / two per-token fee
 // amounts) have no single token amount, so both stay empty.
 func TestConcentratedOwnerOnlyShapes(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestConcentratedOwnerOnlyShapes(t *testing.T) {
 // TestRouterDepositWithdrawAttribution: topics [name, tokens-vec, user] —
 // the user attributes, the multi-leg amounts stay unattributed.
 func TestRouterDepositWithdrawAttribution(t *testing.T) {
-	a, err := NewWithConfig(Config{Routers: map[string]struct{}{"router": {}}})
+	a, err := NewWithConfig(withTestBuild(Config{Routers: map[string]struct{}{"router": {}}}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestRouterDepositWithdrawAttribution(t *testing.T) {
 // amount. A u128 beyond i128 (or a non-numeric value at the amount slot) is
 // a shape change and yields an honest empty, never a truncated number.
 func TestAmountShapeGuard(t *testing.T) {
-	a, err := NewWithConfig(Config{Routers: map[string]struct{}{"router": {}}})
+	a, err := NewWithConfig(withTestBuild(Config{Routers: map[string]struct{}{"router": {}}}))
 	if err != nil {
 		t.Fatal(err)
 	}
