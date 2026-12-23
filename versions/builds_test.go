@@ -102,7 +102,6 @@ func TestCarriedBuildVerifiesAndIsRechecked(t *testing.T) {
 // An upgrade lands as an instance write; from then on the new build is the
 // carried one, and the caller's map is never mutated.
 func TestUpgradeReplacesBuildWithoutMutatingPrior(t *testing.T) {
-	g := testGate(t)
 	p, err := NewPolicy("amm", []Allowance{
 		{Role: RolePool, Hash: hashPool, Name: "v1", Evidence: "x"},
 		{Role: RolePool, Hash: hashOther, Name: "v2", Evidence: "y"},
@@ -110,7 +109,7 @@ func TestUpgradeReplacesBuildWithoutMutatingPrior(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, _ = NewGate(p)
+	g, _ := NewGate(p)
 	_ = g.Bind(RolePool, poolID)
 	prior := Builds{poolID: {Executable: hashPool, Ledger: 10}}
 	out, err := g.CheckLedger([]bindings.ContractDataChange{instanceChange(poolID, instanceWasm(t, hashOther), "Updated")}, 44, prior)
