@@ -1322,8 +1322,9 @@ func (b *blendStateBuilder) apply(change bindings.ContractDataChange, ledgerSeq 
 // (Created/Updated/Restored, forced not-live by Live/LiveUntilLedgerSeq
 // instead), and a synthesized eviction is tagged "evicted". Both of the latter
 // are restorable — the holder still owns the entry — so applyDelete (its
-// Positions and ResConfig/ResData cases) archives them instead of purging. Only
-// a genuine removal purges, matching prior behavior exactly.
+// Positions and ResConfig/ResData cases) archives them instead of purging, and
+// its backstop PoolBalance/UserBalance/UEmisData cases keep the carried
+// balance. Only a genuine removal purges, matching prior behavior exactly.
 func isExplicitOnChainDelete(changeType string) bool {
 	return strings.HasSuffix(changeType, "Removed")
 }
@@ -1538,6 +1539,13 @@ func (b *blendStateBuilder) applyDelete(change bindings.ContractDataChange, key 
 		if !ok {
 			return
 		}
+		if !isExplicitOnChainDelete(change.ChangeType) {
+			// TTL lapse or network eviction of a persistent backstop entry: the
+			// pool's backstop balance is archived on-chain, unchanged and
+			// restorable, so the carried balance stays as it was and no holder
+			// is invalidated. Only a genuine removal drops it.
+			return
+		}
 		delete(b.backstopPools, poolID)
 		b.addDelta(ledgerSeq, "backstop_pool", poolID, false, nil)
 		b.appendBackstopUsersForPool(poolID, ledgerSeq)
@@ -1546,6 +1554,13 @@ func (b *blendStateBuilder) applyDelete(change bindings.ContractDataChange, key 
 	case "UserBalance":
 		poolID, user, ok := backstopPoolUser(args)
 		if !ok {
+			return
+		}
+		if !isExplicitOnChainDelete(change.ChangeType) {
+			// TTL lapse or network eviction: the holder's shares and queued
+			// withdrawals are archived on-chain, still owned and restorable. Treating
+			// this as a withdrawal would report the holder as removed while it still
+			// holds shares, so the carried balance is kept and nothing is marked.
 			return
 		}
 		entityKey := typedBackstopEntityKey(user, poolID)
@@ -1573,6 +1588,12 @@ func (b *blendStateBuilder) applyDelete(change bindings.ContractDataChange, key 
 	case "UEmisData":
 		poolID, user, ok := backstopPoolUser(args)
 		if !ok {
+			return
+		}
+		if !isExplicitOnChainDelete(change.ChangeType) {
+			// TTL lapse or network eviction: the accrued emissions are archived,
+			// not claimed. Keep the carried fields; only a genuine removal clears
+			// them.
 			return
 		}
 		entityKey := typedBackstopEntityKey(user, poolID)

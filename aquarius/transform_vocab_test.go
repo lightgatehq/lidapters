@@ -265,7 +265,7 @@ func vocabEvent(t *testing.T, contractID, name string, ledgerSeq int64, withUser
 // on-chain name as the activity type — no translation layer (the old matcher
 // rewrote deposit_liquidity to add_liquidity, which the frozen vocabulary rejects).
 func TestExactNameEmission(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +288,7 @@ func TestExactNameEmission(t *testing.T) {
 }
 
 func TestOutOfVocabularyEventQuarantines(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestOutOfVocabularyEventQuarantines(t *testing.T) {
 }
 
 func TestUnclassifiableContractEventQuarantines(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,7 +340,7 @@ func TestUnclassifiableContractEventQuarantines(t *testing.T) {
 }
 
 func TestRecognizedNonActivityIsExcludedByDecision(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -354,7 +354,7 @@ func TestRecognizedNonActivityIsExcludedByDecision(t *testing.T) {
 }
 
 func TestRouterEventsClassifyThroughRouterTable(t *testing.T) {
-	a, err := NewWithConfig(Config{Routers: map[string]struct{}{"router": {}}})
+	a, err := NewWithConfig(withTestBuild(Config{Routers: map[string]struct{}{"router": {}}}))
 	if err != nil {
 		t.Fatal(err)
 	}

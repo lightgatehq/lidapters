@@ -47,7 +47,7 @@ func poolInstanceVal(t *testing.T, oracleID, backstopID string) xdr.ScVal {
 func TestDecodeState_PoolConfigFromInstanceStorage(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

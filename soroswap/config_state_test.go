@@ -30,7 +30,7 @@ func TestConfigRecordsHydrateRoundTrip(t *testing.T) {
 		}
 	}
 
-	fresh, err := NewWithConfig(Config{Factories: map[string]struct{}{factoryID: {}}})
+	fresh, err := NewWithConfig(withFixtureBuild(Config{Factories: map[string]struct{}{factoryID: {}}}))
 	if err != nil {
 		t.Fatal(err)
 	}

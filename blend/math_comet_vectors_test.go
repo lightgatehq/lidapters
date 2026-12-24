@@ -74,7 +74,7 @@ func TestCometValuationVectors(t *testing.T) {
 		t.Run(vector.Name, func(t *testing.T) {
 			t.Parallel()
 
-			adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+			adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 			if err != nil {
 				t.Fatalf("new adapter: %v", err)
 			}

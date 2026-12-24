@@ -9,12 +9,15 @@ import (
 )
 
 type Config struct {
-	AdapterID        string
-	Protocol         string
-	Routers          map[string]struct{}
-	PoolWasmHashes   map[string]string // hash -> pool type
-	AllowUnknownWasm bool
-	PoolSeeds        []PoolSeed
+	AdapterID string
+	Protocol  string
+	Routers   map[string]struct{}
+	// PoolWasmHashes maps each approved pool build (lowercase hex WASM hash)
+	// to its pool type. Required: a pool instance naming any other build is
+	// not decoded. There is no allow-unknown switch. Hosts derive it from
+	// their contract-version allow-list (see package versions).
+	PoolWasmHashes map[string]string
+	PoolSeeds      []PoolSeed
 }
 
 // PoolSeedPosition is one wallet's known position at the seed ledger.
@@ -72,9 +75,6 @@ var _ bindings.DecodeDiagnosticsProvider = (*Adapter)(nil)
 // contract as the interface documents: read immediately after decoding.
 func (a *Adapter) LastDecodeDiagnostics() []bindings.DecodeDiagnostic { return a.diagnostics }
 
-// New preserves the original scaffold constructor for downstream callers.
-func New() *Adapter { a, _ := NewWithConfig(Config{}); return a }
-
 func NewWithConfig(config Config) (*Adapter, error) {
 	cfg := DefaultConfig()
 	{
@@ -85,7 +85,6 @@ func NewWithConfig(config Config) (*Adapter, error) {
 		if c.Protocol != "" {
 			cfg.Protocol = c.Protocol
 		}
-		cfg.AllowUnknownWasm = c.AllowUnknownWasm
 		cfg.Routers = copySet(c.Routers)
 		cfg.PoolWasmHashes = map[string]string{}
 		for k, v := range c.PoolWasmHashes {
@@ -95,6 +94,9 @@ func NewWithConfig(config Config) (*Adapter, error) {
 	}
 	if cfg.AdapterID == "" || cfg.Protocol == "" {
 		return nil, fmt.Errorf("aquarius: adapter id and protocol are required")
+	}
+	if len(cfg.PoolWasmHashes) == 0 {
+		return nil, fmt.Errorf("aquarius: PoolWasmHashes is empty; list the approved pool builds explicitly")
 	}
 	a := &Adapter{cfg: cfg, contracts: map[string]struct{}{}, assets: map[string]struct{}{}, shareTokens: map[string]string{}}
 	for id := range cfg.Routers {

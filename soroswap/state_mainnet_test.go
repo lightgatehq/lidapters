@@ -80,7 +80,7 @@ func fixtureChange(t *testing.T, contractID, base, durability, changeType string
 
 func mainnetAdapter(t *testing.T) *Adapter {
 	t.Helper()
-	a, err := NewWithConfig(Config{Factories: map[string]struct{}{factoryID: {}}})
+	a, err := NewWithConfig(withFixtureBuild(Config{Factories: map[string]struct{}{factoryID: {}}}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +266,7 @@ func TestFactoryRegistryDiscovery(t *testing.T) {
 	if len(changes) != 209 {
 		t.Fatalf("registry rows %d", len(changes))
 	}
-	a, err := NewWithConfig(Config{Factories: map[string]struct{}{factoryID: {}}})
+	a, err := NewWithConfig(withFixtureBuild(Config{Factories: map[string]struct{}{factoryID: {}}}))
 	if err != nil {
 		t.Fatal(err)
 	}

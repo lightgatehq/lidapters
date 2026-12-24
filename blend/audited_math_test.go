@@ -12,7 +12,7 @@ import (
 func TestV2RateModifierScaleAndUtilizationClamp(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestV2RateModifierScaleAndUtilizationClamp(t *testing.T) {
 func TestTransform_ReserveEmissions(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestTransform_ReserveEmissions(t *testing.T) {
 func TestTransform_ReserveEmissions_AbsentWhenNoConfig(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -176,7 +176,7 @@ func TestTransform_ReserveEmissions_AbsentWhenNoConfig(t *testing.T) {
 func TestPoolIsolatedWorstSummarySemantics(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -282,7 +282,7 @@ func TestPoolIsolatedWorstSummarySemantics(t *testing.T) {
 func TestBackstopShareAndTokenAccounting(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -361,7 +361,7 @@ func TestBackstopShareAndTokenAccounting(t *testing.T) {
 func TestBackstopPoolTotalEmittedOnReserves(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -419,7 +419,7 @@ func TestBackstopPoolTotalEmittedOnReserves(t *testing.T) {
 func TestBackstopPoolTotalAbsentWithoutBackstopRef(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -445,7 +445,7 @@ func TestBackstopPoolTotalAbsentWithoutBackstopRef(t *testing.T) {
 func TestReservePositionAPRMaterializesOnlyWhenEmissionsKnown(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -517,7 +517,7 @@ func TestReservePositionAPRMaterializesOnlyWhenEmissionsKnown(t *testing.T) {
 func TestReservePositionAPRMissingEmissionsStaysPartial(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -574,7 +574,7 @@ func TestReservePositionAPRMissingEmissionsStaysPartial(t *testing.T) {
 func TestReservePositionEmissionsSurfaceWhenBaseAPRInvalid(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -666,7 +666,7 @@ func TestReservePositionEmissionsSurfaceWhenBaseAPRInvalid(t *testing.T) {
 func TestActivityUSDValuedAtReserveLedgerPrice(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -748,7 +748,7 @@ func TestActivityUSDValuedAtReserveLedgerPrice(t *testing.T) {
 func TestActivityUSDWithoutFoldedPriceStaysNull(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -843,7 +843,7 @@ func TestActivityUSDWithoutFoldedPriceStaysNull(t *testing.T) {
 func TestLiquidationScenariosArePoolScoped(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"wasm-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

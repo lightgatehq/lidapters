@@ -18,7 +18,7 @@ import (
 
 func transformOneEvent(t *testing.T, raw []byte, topicJSON string) *bindings.TransformOutput {
 	t.Helper()
-	adapter, err := New(DefaultConfig())
+	adapter, err := New(withTestBuild(DefaultConfig()))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

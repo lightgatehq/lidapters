@@ -264,7 +264,7 @@ func TestDecodeState_AuctionUnknownExtraKeysIgnored(t *testing.T) {
 func TestTransform_AuctionOutput(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -396,7 +396,7 @@ func TestDecodeState_UserEmisMalformedFailsSafe(t *testing.T) {
 func TestTransform_UserEmissionResolvesAssetAndSide(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -713,7 +713,7 @@ func TestClearReserveEmisData_ClearsAllFour(t *testing.T) {
 func TestTransform_ReserveEmissionCarriesIndexAndLastTime(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -941,7 +941,7 @@ func TestDecodeState_NewEntitiesStrategyParity(t *testing.T) {
 	t.Parallel()
 
 	paranoid := newTestAdapter(t)
-	incremental, err := New(Config{StateMode: StateModeIncremental})
+	incremental, err := New(withTestBuild(Config{StateMode: StateModeIncremental}))
 	if err != nil {
 		t.Fatalf("new incremental adapter: %v", err)
 	}

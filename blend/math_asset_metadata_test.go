@@ -16,6 +16,7 @@ func reserveScenarioState(poolID, assetID string, assets []contracts.AssetMetada
 	return &bindings.LedgerState{
 		Pools: []contracts.PoolState{{
 			ContractID: poolID,
+			WasmHash:   fixturePoolBuild,
 			Reserves: []contracts.ReserveState{{
 				AssetID:         assetID,
 				AssetDecimals:   7,
@@ -67,7 +68,7 @@ func depositEvent(t *testing.T, poolID, assetID, wallet string) bindings.RawEven
 func TestTransform_ReserveAndActivityCarryDecodedAssetSymbol(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -114,7 +115,7 @@ func TestTransform_ReserveAndActivityCarryDecodedAssetSymbol(t *testing.T) {
 func TestTransform_UndecodedAssetLeavesSymbolEmpty(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

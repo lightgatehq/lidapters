@@ -83,7 +83,7 @@ func sep41MetadataInstanceVal(t *testing.T, metadata xdr.ScVal) xdr.ScVal {
 
 func newAssetTestAdapter(t *testing.T, assetID string) *Adapter {
 	t.Helper()
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -381,7 +381,7 @@ func TestDecodeState_AssetMetadataDeterministic(t *testing.T) {
 
 	assetA := validContractString(t, 113)
 	assetB := validContractString(t, 114)
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

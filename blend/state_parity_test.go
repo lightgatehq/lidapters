@@ -56,7 +56,7 @@ func newParityRun(t *testing.T, register func(*Adapter), prior func() *bindings.
 	t.Helper()
 	run := &parityRun{t: t}
 	for _, mode := range []StateMode{StateModeParanoid, StateModeIncremental} {
-		adapter, err := New(Config{AllowUnknownV2: true, StateMode: mode})
+		adapter, err := New(withFixtureBuild(Config{StateMode: mode}))
 		if err != nil {
 			t.Fatalf("new %s adapter: %v", mode, err)
 		}
@@ -276,21 +276,21 @@ func syntheticParitySequence(t *testing.T) []parityLedger {
 func TestStateModeSelection(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{})
+	adapter, err := New(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new default adapter: %v", err)
 	}
 	if _, ok := adapter.state.(*paranoidStrategy); !ok {
 		t.Fatalf("default state mode is not paranoid: %T", adapter.state)
 	}
-	adapter, err = New(Config{StateMode: StateModeIncremental})
+	adapter, err = New(withTestBuild(Config{StateMode: StateModeIncremental}))
 	if err != nil {
 		t.Fatalf("new incremental adapter: %v", err)
 	}
 	if _, ok := adapter.state.(*incrementalStrategy); !ok {
 		t.Fatalf("incremental state mode is not incremental: %T", adapter.state)
 	}
-	if _, err := New(Config{StateMode: "yolo"}); err == nil {
+	if _, err := New(withTestBuild(Config{StateMode: "yolo"})); err == nil {
 		t.Fatalf("unknown state mode must be rejected")
 	}
 }
@@ -673,7 +673,7 @@ func TestIncrementalParity_RunTwiceByteIdentical(t *testing.T) {
 	sequence := syntheticParitySequence(t)
 	finals := make([][]byte, 0, 2)
 	for range 2 {
-		adapter, err := New(Config{StateMode: StateModeIncremental})
+		adapter, err := New(withTestBuild(Config{StateMode: StateModeIncremental}))
 		if err != nil {
 			t.Fatalf("new adapter: %v", err)
 		}

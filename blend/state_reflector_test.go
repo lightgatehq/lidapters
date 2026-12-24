@@ -98,7 +98,7 @@ func loadReflectorFixture(t *testing.T) []reflectorFixtureLedger {
 
 func newReflectorAdapter(t *testing.T) *Adapter {
 	t.Helper()
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -410,7 +410,7 @@ func TestReflector_YieldBloxShape(t *testing.T) {
 	const ybxAggregatorID = "CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR"
 
 	ledgers := loadReflectorFixture(t)
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

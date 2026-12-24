@@ -89,7 +89,7 @@ func fixtureChange(t *testing.T, contractID, base string) bindings.ContractDataC
 
 func mainnetAdapter(t *testing.T, poolIDs ...string) *Adapter {
 	t.Helper()
-	a, err := NewWithConfig(Config{PoolWasmHashes: mainnetWasmMap()})
+	a, err := NewWithConfig(withTestBuild(Config{PoolWasmHashes: mainnetWasmMap()}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +362,7 @@ func TestMainnetConcentratedEntryRemovalClosesOnlyThatRange(t *testing.T) {
 // pro-rata cannot decompose. Both must surface as QuarantineEvents, never a
 // silent drop.
 func TestTransformQuarantinesInsteadOfDropping(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}

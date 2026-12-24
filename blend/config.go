@@ -20,11 +20,15 @@ const (
 )
 
 type Config struct {
-	AdapterID      string
-	Protocol       string
-	V2Scalar       string
-	V2WasmHashes   map[string]struct{}
-	AllowUnknownV2 bool
+	AdapterID string
+	Protocol  string
+	V2Scalar  string
+	// V2WasmHashes is the set of pool builds (lowercase hex WASM hashes) the
+	// V2 valuation applies to. It is required: a pool whose instance names
+	// any other build, or none, is quarantined and never valued. There is no
+	// allow-unknown switch. Hosts derive it from their contract-version
+	// allow-list (see package versions) so there is one source of truth.
+	V2WasmHashes map[string]struct{}
 	// StateMode picks the state-decode strategy. Empty means StateModeParanoid,
 	// so existing consumers are untouched; opting into StateModeIncremental is
 	// a config decision made once at construction.

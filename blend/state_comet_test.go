@@ -165,7 +165,7 @@ func foldCometDeploy(t *testing.T, adapter *Adapter, f cometFixture) *bindings.L
 	if err != nil {
 		t.Fatalf("decode deploy ledger: %v", err)
 	}
-	return state
+	return stampFixtureBuild(state)
 }
 
 func cometPoolState(t *testing.T, state *bindings.LedgerState, cometID string) bindings.AMMPoolState {
@@ -354,7 +354,7 @@ func TestCometFold_ZeroSupplyPresentButUnvalued(t *testing.T) {
 
 	f := newCometFixture(t)
 	// AllowUnknownV2 so the test pool's unset wasm resolves in Transform.
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -380,7 +380,7 @@ func TestCometFold_ZeroSupplyPresentButUnvalued(t *testing.T) {
 		t.Fatalf("a real stored zero supply stays \"0\", got %q", position.LPTokenSupplyRaw)
 	}
 
-	out, err := adapter.Transform(bindings.TransformInput{LedgerSeq: 100, CloseTime: time.Unix(1000, 0).UTC(), State: state})
+	out, err := adapter.Transform(bindings.TransformInput{LedgerSeq: 100, CloseTime: time.Unix(1000, 0).UTC(), State: stampFixtureBuild(state)})
 	if err != nil {
 		t.Fatalf("transform: %v", err)
 	}
@@ -776,14 +776,14 @@ func TestCometFold_PoolBackstopValued(t *testing.T) {
 	t.Parallel()
 
 	f := newCometFixture(t)
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
 	f.register(adapter)
 	state := foldCometDeploy(t, adapter, f)
 
-	out, err := adapter.Transform(bindings.TransformInput{LedgerSeq: 100, CloseTime: time.Unix(1000, 0).UTC(), State: state})
+	out, err := adapter.Transform(bindings.TransformInput{LedgerSeq: 100, CloseTime: time.Unix(1000, 0).UTC(), State: stampFixtureBuild(state)})
 	if err != nil {
 		t.Fatalf("transform: %v", err)
 	}
@@ -853,7 +853,7 @@ func TestProjectBackstopPositions(t *testing.T) {
 	t.Parallel()
 
 	f := newCometFixture(t)
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

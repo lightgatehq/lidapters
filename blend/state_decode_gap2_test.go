@@ -159,7 +159,7 @@ func TestDecodeState_QueuedReserveMalformedFailsSafe(t *testing.T) {
 func TestTransform_QueuedReserveOutput(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -253,7 +253,7 @@ func TestDecodeState_PoolEmisRoundTrip(t *testing.T) {
 func TestTransform_PoolEmissionsInContractMetadata(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -288,7 +288,7 @@ func TestTransform_PoolEmissionsInContractMetadata(t *testing.T) {
 func TestDecodeState_PoolInstanceIdentity(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{AllowUnknownV2: true})
+	adapter, err := New(withFixtureBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -354,7 +354,7 @@ func TestApplyPoolConfig_MissingRemainderStaysAbsent(t *testing.T) {
 func TestTransform_PoolIdentityInContractMetadata(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -498,7 +498,7 @@ func TestDecodeState_BackstopListsMalformedFailSafe(t *testing.T) {
 func TestTransform_BackstopInstanceContractRow(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -641,7 +641,7 @@ func TestDecodeState_OracleFacetsWrongTypesStayAbsent(t *testing.T) {
 func TestTransform_ReserveCarriesOracleFreshness(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := New(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}})
+	adapter, err := New(withTestBuild(Config{V2WasmHashes: map[string]struct{}{"known-v2": {}}}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}

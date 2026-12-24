@@ -62,7 +62,7 @@ func TestRegisterShareTokensAttributesBalanceOnResume(t *testing.T) {
 	holder, holderVal := rsContract(t, 3)
 	bal := rsChange(t, token, rsVec(rsSym("Balance"), holderVal), rsI128(135267123588))
 
-	unseeded, err := NewWithConfig(Config{AdapterID: "aquarius-v1", Protocol: "aquarius"})
+	unseeded, err := NewWithConfig(withTestBuild(Config{AdapterID: "aquarius-v1", Protocol: "aquarius"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestRegisterShareTokensAttributesBalanceOnResume(t *testing.T) {
 		t.Fatalf("control: unseeded resume should misattribute to the token, got %#v", s.AMMPositions)
 	}
 
-	seeded, err := NewWithConfig(Config{AdapterID: "aquarius-v1", Protocol: "aquarius"})
+	seeded, err := NewWithConfig(withTestBuild(Config{AdapterID: "aquarius-v1", Protocol: "aquarius"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestUserRewardDataContractHolder(t *testing.T) {
 	pm := &m
 	val := xdr.ScVal{Type: xdr.ScValTypeScvMap, Map: &pm}
 
-	a, err := NewWithConfig(Config{AdapterID: "aquarius-v1", Protocol: "aquarius"})
+	a, err := NewWithConfig(withTestBuild(Config{AdapterID: "aquarius-v1", Protocol: "aquarius"}))
 	if err != nil {
 		t.Fatal(err)
 	}

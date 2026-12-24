@@ -113,7 +113,7 @@ func benchPrior(b *testing.B, poolID string, nUsers int) *bindings.LedgerState {
 
 func benchmarkStateLadenFold(b *testing.B, mode StateMode, nUsers int) {
 	poolID := benchContract(b, 1)
-	adapter, err := New(Config{StateMode: mode})
+	adapter, err := New(withTestBuild(Config{StateMode: mode}))
 	if err != nil {
 		b.Fatalf("new adapter: %v", err)
 	}

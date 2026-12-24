@@ -37,7 +37,7 @@ func entryGone(t *testing.T, contractID string, key xdr.ScVal, changeType string
 
 func archivalFixture(t *testing.T) (*Adapter, *bindings.LedgerState, map[string]xdr.ScVal) {
 	t.Helper()
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestOnChainRemovalScopes(t *testing.T) {
 // to 0 emits both legs at amount 0, carrying its liquidity as the share.
 // Absent liquidity and uncomputable principals stay silent.
 func TestDustRangeIsAnObservedZero(t *testing.T) {
-	a, err := NewWithConfig(Config{})
+	a, err := NewWithConfig(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatal(err)
 	}

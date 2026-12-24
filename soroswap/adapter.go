@@ -40,8 +40,11 @@ type Config struct {
 	// Routers emit convenience-op events only (init/add/remove/swap); they are
 	// owned so their events are recognized, never quarantined, never activities.
 	Routers map[string]struct{}
-	// PairWasmHashes is an optional allow-list (lowercase hex). When non-empty,
-	// a pair instance whose executable is not listed is not decoded.
+	// PairWasmHashes is the required set of approved pair builds (lowercase
+	// hex WASM hashes). A pair instance whose executable is not listed is not
+	// decoded. Empty is a construction error: there is no allow-all default.
+	// Hosts derive it from their contract-version allow-list (see package
+	// versions).
 	PairWasmHashes map[string]struct{}
 }
 
@@ -61,8 +64,6 @@ var _ bindings.DirtyPositionsProvider = (*Adapter)(nil)
 var _ bindings.StateReporter = (*Adapter)(nil)
 var _ bindings.AssetRegistrar = (*Adapter)(nil)
 
-func New() *Adapter { a, _ := NewWithConfig(Config{}); return a }
-
 func NewWithConfig(config Config) (*Adapter, error) {
 	cfg := DefaultConfig()
 	if config.AdapterID != "" {
@@ -81,6 +82,9 @@ func NewWithConfig(config Config) (*Adapter, error) {
 	}
 	if cfg.AdapterID == "" || cfg.Protocol == "" {
 		return nil, fmt.Errorf("soroswap: adapter id and protocol are required")
+	}
+	if len(cfg.PairWasmHashes) == 0 {
+		return nil, fmt.Errorf("soroswap: PairWasmHashes is empty; list the approved pair builds explicitly")
 	}
 	a := &Adapter{
 		cfg:       cfg,

@@ -447,7 +447,7 @@ func loadEvictionScenarios(t *testing.T, relPath string) []evictionScenario {
 
 func newTestAdapter(t *testing.T) *Adapter {
 	t.Helper()
-	adapter, err := New(Config{})
+	adapter, err := New(withTestBuild(Config{}))
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -572,7 +572,7 @@ func TestOraclePriceDecode(t *testing.T) {
 
 	newAdapter := func() *Adapter {
 		t.Helper()
-		adapter, err := New(Config{AllowUnknownV2: true})
+		adapter, err := New(withFixtureBuild(Config{}))
 		if err != nil {
 			t.Fatalf("new adapter: %v", err)
 		}
@@ -669,7 +669,7 @@ func TestOraclePriceDecode(t *testing.T) {
 		out, err := adapter.Transform(bindings.TransformInput{
 			LedgerSeq: layout.LedgerSeq,
 			CloseTime: time.Unix(1, 0).UTC(),
-			State:     state,
+			State:     stampFixtureBuild(state),
 		})
 		if err != nil {
 			t.Fatalf("transform: %v", err)
